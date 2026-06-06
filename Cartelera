@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Normalización y Diccionario de datos</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <style>
+    /* ════════════════════════════════════
+       PALETA: NEGRO + ROJO SANGRE
+       ════════════════════════════════════ */
+    :root {
+      --bg:           #050505;
+      --surface:      #0a0a0a;
+      --card:         #0d0d0d;
+      --border:       #1a1a1a;
+
+      --red:          #cc0000;
+      --red-bright:   #ff1111;
+      --red-dim:      rgba(204,0,0,0.25);
+      --red-glow:     rgba(204,0,0,0.12);
+
+      --text:         #e8e0e0;
+      --text-2:       #9a8888;
+      --text-3:       #4a3a3a;
+
+      --code-bg:      #030303;
+      --warn:         #cc6600;
+      --white:        #f5f0f0;
+
+      --mosaic-size:  48px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      line-height: 1.75;
+      cursor: none;
+      overflow-x: hidden;
+    }
+
+    /* ────── CURSOR PERSONALIZADO ────── */
+    .cursor-dot {
+      position: fixed;
+      width: 8px; height: 8px;
+      background: var(--red-bright);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 99999;
+      transform: translate(-50%,-50%);
+      transition: transform 0.05s;
+      box-shadow: 0 0 12px var(--red-bright), 0 0 24px var(--red-dim);
+    }
+    .cursor-ring {
+      position: fixed;
+      width: 32px; height: 32px;
+      border: 1.5px solid var(--red);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 99998;
+      transform: translate(-50%,-50%);
+      transition: transform 0.12s ease, width 0.2s, height 0.2s, border-color 0.2s;
+      opacity: 0.7;
+    }
+    body:has(a:hover) .cursor-ring,
+    body:has(button:hover) .cursor-ring {
+      width: 48px; height: 48px;
+      border-color: var(--red-bright);
+      opacity: 1;
+    }
+
+    ::selection { background: var(--red); color: #fff; }
+
+    /* ────── FONDO MOSAICO ANIMADO ────── */
+    .mosaic-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(204,0,0,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(204,0,0,0.035) 1px, transparent 1px);
+      background-size: var(--mosaic-size) var(--mosaic-size);
+      animation: mosaicShift 20s linear infinite;
+    }
+    @keyframes mosaicShift {
+      0%   { background-position: 0 0; }
+      100% { background-position: var(--mosaic-size) var(--mosaic-size); }
+    }
+
+    /* Celdas aleatorias encendidas */
+    .mosaic-sparks {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .spark {
+      position: absolute;
+      width: var(--mosaic-size);
+      height: var(--mosaic-size);
+      background: var(--red-glow);
+      border: 1px solid var(--red-dim);
+      animation: sparkBlink var(--d) ease-in-out var(--delay) infinite;
+      opacity: 0;
+    }
+    @keyframes sparkBlink {
+      0%, 100% { opacity: 0; }
+      50% { opacity: 1; }
+    }
+
+    /* ────── BARRA DE PROGRESO ────── */
+    #progress-bar {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, #660000, var(--red-bright), #660000);
+      background-size: 200% 100%;
+      z-index: 9999;
+      animation: progressShimmer 1.5s linear infinite;
+      box-shadow: 0 0 8px var(--red), 0 0 20px var(--red-dim);
+    }
+    @keyframes progressShimmer {
+      0% { background-position: 0% 0%; }
+      100% { background-position: 200% 0%; }
+    }
+
+    /* ────── NAV ────── */
+    nav {
+      position: fixed; top: 3px; left: 0; right: 0;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2.5rem; height: 56px;
+      background: rgba(5,5,5,0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      z-index: 1000;
+    }
+    nav::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--red-dim), transparent);
+      animation: navLine 4s ease-in-out infinite;
+    }
+    @keyframes navLine {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+    .nav-logo {
+      font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700;
+      color: var(--red-bright); text-decoration: none;
+      text-shadow: 0 0 10px rgba(255,17,17,0.5);
+      letter-spacing: -0.02em;
+    }
+    .nav-logo span { color: var(--text-2); font-weight: 400; font-family: 'DM Sans', sans-serif; font-size: .8rem; margin-left: .5rem; }
+    .nav-links { display: flex; }
+    .nav-links a {
+      color: var(--text-3); font-size: .78rem; text-decoration: none;
+      padding: .3rem .75rem; border-radius: 4px; letter-spacing: .05em;
+      text-transform: uppercase; transition: color .2s, background .2s;
+      position: relative; overflow: hidden;
+    }
+    .nav-links a::before {
+      content: '';
+      position: absolute; bottom: 0; left: 50%; right: 50%;
+      height: 1px; background: var(--red);
+      transition: left .2s, right .2s;
+    }
+    .nav-links a:hover::before, .nav-links a.active::before { left: 0; right: 0; }
+    .nav-links a:hover, .nav-links a.active { color: var(--red-bright); background: var(--red-glow); }
+
+    /* ────── HERO ────── */
+    #hero {
+      min-height: 100vh; display: grid; place-items: center;
+      position: relative; overflow: hidden; padding: 6rem 2rem 4rem;
+      z-index: 1;
+    }
+    .hero-vignette {
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at center, transparent 30%, rgba(5,5,5,0.8) 80%);
+      pointer-events: none;
+    }
+    .hero-glow {
+      position: absolute; top: 40%; left: 50%;
+      transform: translate(-50%,-50%);
+      width: 700px; height: 700px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(180,0,0,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      animation: glowPulse 4s ease-in-out infinite;
+    }
+    @keyframes glowPulse {
+      0%, 100% { transform: translate(-50%,-50%) scale(1); opacity: 0.8; }
+      50% { transform: translate(-50%,-50%) scale(1.1); opacity: 1; }
+    }
+    .hero-content { position: relative; text-align: center; max-width: 800px; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: rgba(204,0,0,0.1); border: 1px solid var(--red-dim);
+      border-radius: 999px; padding: .35rem 1rem;
+      font-size: .75rem; color: var(--red-bright); letter-spacing: .1em;
+      text-transform: uppercase; margin-bottom: 2rem;
+      animation: badgePulse 3s ease-in-out infinite;
+    }
+    @keyframes badgePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(204,0,0,0); }
+      50% { box-shadow: 0 0 12px 2px rgba(204,0,0,0.3); }
+    }
+    .hero-title {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2.5rem,8vw,5.5rem);
+      font-weight: 800; line-height: 1.05; letter-spacing: -0.03em;
+      color: var(--white); margin-bottom: 1.5rem;
+    }
+    .hero-title .hl {
+      color: var(--red-bright);
+      text-shadow: 0 0 30px rgba(255,17,17,0.5), 0 0 60px rgba(204,0,0,0.2);
+      position: relative; display: inline-block;
+      animation: flicker 6s ease-in-out infinite;
+    }
+    @keyframes flicker {
+      0%, 95%, 100% { opacity: 1; }
+      96% { opacity: 0.85; }
+      97% { opacity: 1; }
+      98% { opacity: 0.9; }
+    }
+    .hero-subtitle { font-size: 1.05rem; color: var(--text-2); max-width: 560px; margin: 0 auto 3rem; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }
+    .meta-chip {
+      display: flex; align-items: center; gap: .5rem;
+      background: rgba(13,13,13,0.9); border: 1px solid var(--border);
+      border-radius: 8px; padding: .5rem 1rem; font-size: .82rem;
+      color: var(--text-2); transition: border-color .3s, transform .2s;
+    }
+    .meta-chip:hover { border-color: var(--red-dim); transform: translateY(-2px); }
+    .meta-chip i { color: var(--red); font-size: .75rem; }
+
+    .scroll-hint {
+      position: absolute; bottom: 2.5rem; left: 50%;
+      transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: .4rem;
+      color: var(--text-3); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase;
+      animation: scrollBounce 2s infinite;
+    }
+    .scroll-hint i { font-size: 1rem; color: var(--red); }
+    @keyframes scrollBounce {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(8px); }
+    }
+
+    /* ────── SECCIONES ────── */
+    section { padding: 5rem 2rem; max-width: 1100px; margin: 0 auto; position: relative; z-index: 1; }
+
+    .section-tag {
+      font-family: 'JetBrains Mono', monospace; font-size: .7rem;
+      color: var(--red); letter-spacing: .15em; text-transform: uppercase;
+      display: flex; align-items: center; gap: .6rem; margin-bottom: 1rem;
+    }
+    .section-tag::after {
+      content: ''; flex: 1; max-width: 60px; height: 1px;
+      background: var(--red-dim);
+    }
+    .section-title {
+      font-family: 'Syne', sans-serif; font-weight: 800;
+      font-size: clamp(1.8rem,4vw,2.8rem); letter-spacing: -0.03em;
+      color: var(--white); margin-bottom: .75rem; line-height: 1.1;
+    }
+    .section-lead { font-size: 1.05rem; color: var(--text-2); max-width: 680px; margin-bottom: 3rem; }
+
+    /* ────── CARDS ────── */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.75rem;
+      transition: border-color .3s, transform .3s, box-shadow .3s;
+      position: relative; overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute; top: 0; left: -100%;
+      width: 100%; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--red), transparent);
+      transition: left .4s ease;
+    }
+    .card:hover::before { left: 100%; }
+    .card:hover {
+      border-color: var(--red-dim);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 30px rgba(204,0,0,0.1);
+    }
+    .card-icon { font-size: 1.5rem; color: var(--red); margin-bottom: 1rem; }
+    .card-title { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; color: var(--white); margin-bottom: .5rem; }
+    .card p { font-size: .9rem; color: var(--text-2); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; }
+
+    /* ────── CALLOUTS ────── */
+    .callout {
+      border-left: 3px solid; border-radius: 0 8px 8px 0;
+      padding: 1.25rem 1.5rem; margin: 1.5rem 0;
+      background: rgba(0,0,0,.5);
+      position: relative; overflow: hidden;
+    }
+    .callout.info  { border-color: var(--red); background: rgba(204,0,0,0.05); }
+    .callout.warn  { border-color: var(--warn); background: rgba(204,102,0,0.05); }
+    .callout.error { border-color: #660000; background: rgba(100,0,0,0.08); }
+    .callout-label {
+      font-family: 'JetBrains Mono', monospace; font-size: .68rem;
+      letter-spacing: .12em; text-transform: uppercase; margin-bottom: .5rem;
+    }
+    .callout.info .callout-label  { color: var(--red-bright); }
+    .callout.warn .callout-label  { color: var(--warn); }
+    .callout.error .callout-label { color: #ff4444; }
+    .callout p { font-size: .92rem; }
+
+    /* ────── TABLAS ────── */
+    .table-wrap {
+      overflow-x: auto; margin: 1.5rem 0;
+      border-radius: 10px; border: 1px solid var(--border);
+      background: var(--code-bg);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    thead tr { background: rgba(204,0,0,0.08); border-bottom: 1px solid var(--red-dim); }
+    thead th {
+      color: var(--red); font-weight: 600; padding: .75rem 1rem;
+      text-align: left; font-family: 'JetBrains Mono', monospace;
+      font-size: .78rem; letter-spacing: .04em;
+    }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background .2s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(204,0,0,0.04); }
+    tbody td { padding: .65rem 1rem; color: var(--text-2); vertical-align: top; }
+    tbody td.pk { color: var(--red-bright); font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+    tbody td.fk { color: var(--warn); font-family: 'JetBrains Mono', monospace; }
+    tbody td.code { font-family: 'JetBrains Mono', monospace; font-size: .82rem; }
+    .badge { display: inline-block; border-radius: 4px; padding: .1rem .45rem; font-family: 'JetBrains Mono', monospace; font-size: .68rem; font-weight: 600; }
+    .badge-pk  { background: rgba(204,0,0,0.15); color: var(--red-bright); border: 1px solid var(--red-dim); }
+    .badge-fk  { background: rgba(204,102,0,0.12); color: var(--warn); border: 1px solid rgba(204,102,0,0.3); }
+    .badge-yes { background: rgba(204,0,0,0.1); color: var(--red); }
+    .badge-no  { background: rgba(100,0,0,0.1); color: #ff4444; }
+    .row-hint td { color: var(--text-3); font-style: italic; font-size: .82rem; border: 1px dashed var(--border) !important; }
+
+    /* ────── TABS ────── */
+    .tabs-nav {
+      display: flex; gap: .5rem; margin-bottom: 0;
+      border-bottom: 1px solid var(--border); overflow-x: auto;
+    }
+    .tab-btn {
+      background: none; border: none; cursor: pointer;
+      font-family: 'Syne', sans-serif; font-size: .9rem; font-weight: 700;
+      color: var(--text-3); padding: .85rem 1.5rem;
+      border-bottom: 3px solid transparent; white-space: nowrap;
+      transition: color .2s, border-color .2s; margin-bottom: -1px;
+    }
+    .tab-btn:hover { color: var(--white); }
+    .tab-btn.active { color: var(--red-bright); border-bottom-color: var(--red); }
+    .tab-panel { display: none; padding: 2.5rem 0 0; animation: fadeUp .3s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ────── FORM NORMAL ────── */
+    .fn-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 2rem; flex-wrap: wrap; margin-bottom: 2rem; }
+    .fn-number {
+      font-family: 'Syne', sans-serif; font-size: 5rem; font-weight: 800;
+      color: rgba(204,0,0,0.08); line-height: 1; user-select: none; flex-shrink: 0;
+      text-shadow: 0 0 40px rgba(204,0,0,0.15);
+    }
+    .fn-info { flex: 1; }
+    .fn-title { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; color: var(--white); margin-bottom: .5rem; }
+    .fn-rule {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: rgba(204,0,0,0.08); border: 1px solid var(--red-dim);
+      border-radius: 6px; padding: .4rem .9rem;
+      font-family: 'JetBrains Mono', monospace; font-size: .78rem;
+      color: var(--red-bright); margin-bottom: 1rem;
+    }
+
+    /* ────── SQL BLOCK ────── */
+    .sql-block {
+      background: var(--code-bg); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; margin: 1.5rem 0;
+    }
+    .sql-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: .6rem 1rem; background: rgba(0,0,0,0.6); border-bottom: 1px solid var(--border);
+    }
+    .sql-label { font-family: 'JetBrains Mono', monospace; font-size: .68rem; color: var(--red); letter-spacing: .1em; text-transform: uppercase; }
+    .sql-dots { display: flex; gap: 5px; }
+    .sql-dots span { width: 10px; height: 10px; border-radius: 50%; }
+    .sql-dots span:nth-child(1) { background: #cc0000; }
+    .sql-dots span:nth-child(2) { background: var(--warn); }
+    .sql-dots span:nth-child(3) { background: #444; }
+    .sql-block pre { padding: 1.25rem 1.5rem; overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: .82rem; line-height: 1.7; color: #ddd; }
+    .sql-block pre .kw  { color: var(--red-bright); font-weight: 600; }
+    .sql-block pre .ty  { color: #cc8888; }
+    .sql-block pre .cn  { color: var(--warn); }
+    .sql-block pre .cm  { color: var(--text-3); font-style: italic; }
+    .sql-block pre .tb  { color: #ff6666; }
+
+    /* ────── STEPS ────── */
+    .steps { display: flex; flex-direction: column; gap: 0; position: relative; }
+    .steps::before {
+      content: ''; position: absolute; left: 1.15rem; top: 2.5rem;
+      bottom: 0; width: 2px;
+      background: linear-gradient(to bottom, var(--red), transparent);
+    }
+    .step { display: flex; gap: 1.5rem; padding: 0 0 2.5rem; }
+    .step-num {
+      width: 2.3rem; height: 2.3rem; border-radius: 50%; flex-shrink: 0;
+      background: var(--red); color: #fff;
+      font-family: 'Syne', sans-serif; font-weight: 800; font-size: .85rem;
+      display: grid; place-items: center; position: relative; z-index: 1;
+      box-shadow: 0 0 15px rgba(204,0,0,0.5);
+    }
+    .step-body { flex: 1; }
+    .step-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; color: var(--white); margin-bottom: .4rem; }
+    .step-body p { font-size: .9rem; color: var(--text-2); }
+
+    /* ────── DICCIONARIO ────── */
+    .dict-section { margin-bottom: 3rem; }
+    .dict-table-title {
+      font-family: 'JetBrains Mono', monospace; font-size: .82rem; font-weight: 600;
+      color: var(--red-bright); background: rgba(204,0,0,0.08);
+      border: 1px solid var(--red-dim); display: inline-block;
+      padding: .35rem .9rem; border-radius: 6px; margin-bottom: 1rem;
+    }
+
+    /* ────── EQUIPO ────── */
+    .team-grid { display: flex; flex-wrap: wrap; gap: 1rem; }
+    .team-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 1rem 1.25rem;
+      display: flex; align-items: center; gap: .85rem;
+      flex: 1; min-width: 200px;
+      transition: border-color .3s, box-shadow .3s, transform .3s;
+      position: relative; overflow: hidden;
+    }
+    .team-card::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(204,0,0,0.03), transparent);
+      opacity: 0; transition: opacity .3s;
+    }
+    .team-card:hover::after { opacity: 1; }
+    .team-card:hover { border-color: var(--red-dim); box-shadow: 0 0 20px rgba(204,0,0,0.1); transform: translateY(-2px); }
+    .team-avatar {
+      width: 70px; height: 70px; border-radius: 50%;
+      background: rgba(204,0,0,0.1);
+      display: grid; place-items: center;
+      font-family: 'Syne', sans-serif; font-weight: 800;
+      font-size: .9rem; color: var(--red); flex-shrink: 0;
+      border: 1px solid var(--red-dim); overflow: hidden;
+    }
+    .team-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .team-name { font-size: .9rem; color: var(--white); font-weight: 500; }
+    .team-role { font-size: .75rem; color: var(--text-3); }
+
+    /* ────── REFLEXIÓN ────── */
+    .reflection-card {
+      background: linear-gradient(135deg, var(--card) 0%, rgba(100,0,0,0.06) 100%);
+      border: 1px solid var(--border); border-radius: 16px; padding: 2.5rem;
+      position: relative; overflow: hidden;
+    }
+    .reflection-card::before {
+      content: '"'; position: absolute; top: -1rem; right: 1.5rem;
+      font-size: 8rem; color: rgba(204,0,0,0.06);
+      font-family: 'Syne', sans-serif; font-weight: 800; line-height: 1;
+    }
+    .reflection-text { font-size: 1.05rem; color: var(--text-2); line-height: 1.8; position: relative; }
+
+    /* ────── REFERENCIAS ────── */
+    .ref-list { list-style: none; display: flex; flex-direction: column; gap: .75rem; }
+    .ref-list li {
+      display: flex; gap: 1rem; align-items: flex-start;
+      padding: .85rem 1rem; background: var(--card);
+      border: 1px solid var(--border); border-radius: 8px;
+      font-size: .88rem; color: var(--text-2);
+      transition: border-color .3s;
+    }
+    .ref-list li:hover { border-color: var(--red-dim); }
+    .ref-list li i { color: var(--red); margin-top: .2rem; flex-shrink: 0; }
+
+    /* ────── FOOTER ────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2.5rem 2rem; text-align: center;
+      color: var(--text-3); font-size: .82rem;
+      position: relative; z-index: 1;
+    }
+    footer::before {
+      content: '';
+      position: absolute; top: 0; left: 10%; right: 10%;
+      height: 1px; background: linear-gradient(90deg, transparent, var(--red-dim), transparent);
+    }
+    footer .sena-tag { color: var(--red-bright); font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+
+    /* ────── REVEAL ANIMACIÓN ────── */
+    .reveal { opacity: 0; transform: translateY(28px); transition: opacity .6s ease, transform .6s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ────── GLITCH EN SECTION TITLE ────── */
+    .glitch {
+      position: relative;
+    }
+    .glitch::before,
+    .glitch::after {
+      content: attr(data-text);
+      position: absolute; top: 0; left: 0;
+      width: 100%; height: 100%;
+      font-family: inherit; font-size: inherit; font-weight: inherit;
+    }
+    .glitch::before {
+      color: rgba(255,0,0,0.5);
+      animation: glitch1 5s infinite linear;
+      clip-path: polygon(0 20%, 100% 20%, 100% 40%, 0 40%);
+    }
+    .glitch::after {
+      color: rgba(100,0,0,0.4);
+      animation: glitch2 5s infinite linear;
+      clip-path: polygon(0 60%, 100% 60%, 100% 80%, 0 80%);
+    }
+    @keyframes glitch1 {
+      0%, 90%, 100% { transform: translateX(0); }
+      92% { transform: translateX(-3px); }
+      94% { transform: translateX(3px); }
+      96% { transform: translateX(-1px); }
+    }
+    @keyframes glitch2 {
+      0%, 88%, 100% { transform: translateX(0); }
+      90% { transform: translateX(3px); }
+      93% { transform: translateX(-2px); }
+      95% { transform: translateX(2px); }
+    }
+
+    /* ────── CONTADOR ANIMADO ────── */
+    .stat-bar {
+      display: flex; align-items: center; gap: 1rem; margin: .5rem 0;
+      font-family: 'JetBrains Mono', monospace; font-size: .8rem; color: var(--text-2);
+    }
+    .stat-bar-track {
+      flex: 1; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden;
+    }
+    .stat-bar-fill {
+      height: 100%; background: linear-gradient(90deg, #660000, var(--red-bright));
+      border-radius: 2px; width: 0%;
+      transition: width 1.5s ease;
+      box-shadow: 0 0 6px var(--red);
+    }
+
+    /* ────── LÍNEA DIVISORA ────── */
+    .divider {
+      height: 1px; margin: 2rem 0;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+    }
+
+    @media (max-width: 768px) {
+      nav { padding: 0 1rem; }
+      .nav-links { display: none; }
+      section { padding: 3.5rem 1.25rem; }
+    }
+
+    /* ────── PARTÍCULAS FLOTANTES ────── */
+    .particle {
+      position: fixed;
+      width: 2px; height: 2px;
+      background: var(--red);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      animation: floatParticle var(--dur) linear var(--delay) infinite;
+    }
+    @keyframes floatParticle {
+      0% { opacity: 0; transform: translateY(100vh) translateX(0); }
+      10% { opacity: 0.6; }
+      90% { opacity: 0.4; }
+      100% { opacity: 0; transform: translateY(-20px) translateX(var(--drift)); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- CURSOR PERSONALIZADO -->
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- FONDO MOSAICO -->
+<div class="mosaic-bg"></div>
+<div class="mosaic-sparks" id="mosaicSparks"></div>
+
+<div id="progress-bar"></div>
+
+<nav id="navbar">
+  <a class="nav-logo" href="#hero">
+    Acadex
+    <span>Bases de Datos</span>
+  </a>
+  <div class="nav-links">
+    <a href="#intro">Introducción</a>
+    <a href="#caso">Caso Práctico</a>
+    <a href="#normalizacion">Normalización</a>
+    <a href="#diccionario">Diccionario</a>
+    <a href="#conclusiones">Conclusiones</a>
+    <a href="#referencias">Referencias</a>
+  </div>
+</nav>
+
+<!-- ════ HERO ════ -->
+<div id="hero">
+  <div class="hero-vignette"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-content reveal">
+
+    <div class="hero-badge">
+      <i class="fas fa-database"></i>
+       SENA · Ficha 3230489 · Adso
+    </div>
+
+    <h1 class="hero-title">
+      Normalización<br>&amp; <span class="hl glitch" data-text="Diccionario">Diccionario</span><br>de Datos
+    </h1>
+
+    <p class="hero-subtitle">
+      Una base de datos perfectamente normalizada pero sin un diccionario de datos, es como un motor de última generación del que nadie guardó el manual de instrucciones.
+    </p>
+
+    <div class="hero-meta">
+      <div class="meta-chip"><i class="fas fa-code-branch"></i> Análisis y Desarrollo de Software</div>
+      <div class="meta-chip"><i class="fas fa-calendar-alt"></i> Semestre 2026-2</div>
+      <div class="meta-chip"><i class="fas fa-map-marker-alt"></i> Cartagena, Colombia</div>
+    </div>
+
+  </div>
+  <div class="scroll-hint"><i class="fas fa-chevron-down"></i> scroll</div>
+</div>
+
+<!-- ════ EQUIPO ════ -->
+<section id="equipo">
+  <div class="reveal">
+    <div class="section-tag"><i class="fas fa-users"></i> Integrantes</div>
+    <h2 class="section-title">Quiénes somos</h2>
+    <div class="team-grid">
+
+      <div class="team-card">
+        <div class="team-avatar"><img src="stiven.jpeg" alt="Stiven Daniel Conrado Romero"></div>
+        <div>
+          <div class="team-name">Stiven Daniel Conrado Romero</div>
+          <div class="team-role">Diseño</div>
+        </div>
+      </div>
+
+      <div class="team-card">
+        <div class="team-avatar"><img src="erick.jpeg" alt="Erick Junior Cantillo Hernandez"></div>
+        <div>
+          <div class="team-name">Erick Junior Cantillo Hernandez</div>
+          <div class="team-role">Desarrollo</div>
+        </div>
+      </div>
+
+      <div class="team-card">
+        <div class="team-avatar"><img src="yo.png" alt="Michael David Morales Berdugo"></div>
+        <div>
+          <div class="team-name">Michael David Morales Berdugo</div>
+          <div class="team-role">Investigación</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ════ INTRO ════ -->
+<section id="intro">
+  <div class="reveal">
+    <div class="section-tag"><i class="fas fa-book-open"></i> Contexto</div>
+    <h2 class="section-title">¿Por qué normalizar?</h2>
+
+    <p class="section-lead">
+      La normalización de bases de datos es el proceso arquitectónico fundamental que transforma
+      un volumen caótico de información en una estructura lógica, eficiente y altamente escalable.
+      Al aplicar un conjunto de reglas de diseño secuenciales, esta técnica no solo elimina la duplicación innecesaria
+      de los datos, sino que blinda el sistema contra inconsistencias y errores de actualización.
+    </p>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-icon"><i class="fa-solid fa-layer-group"></i></div>
+        <div class="card-title">¿Qué es la redundancia de datos?</div>
+        <p>La redundancia es la repetición innecesaria de la misma información en distintas partes de una base de datos. Genera inconsistencias cuando un dato cambia y no se actualiza en todos los lugares.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon"><i class="fa-solid fa-poo"></i></div>
+        <div class="card-title">¿Qué son las anomalías de BD?</div>
+        <p>Las anomalías son problemas que surgen cuando los datos están mal estructurados o duplicados. Pueden causar inconsistencias en la información y dificultar el mantenimiento.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon"><i class="fa-solid fa-link"></i></div>
+        <div class="card-title">¿Qué es la integridad referencial?</div>
+        <p>Regla que asegura que las relaciones entre tablas sean consistentes. Cualquier valor de clave externa debe corresponder a un valor de clave primaria en la tabla relacionada.</p>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-label"><i class="fas fa-lightbulb"></i> Definición formal</div>
+      <p>La normalización de bases de datos es el proceso para organizar tablas y relaciones para eliminar la redundancia de datos, lo que evita errores en una actualización. El diccionario de datos es un documento o repositorio que contiene metadatos: nombres, tablas, tipos de datos, descripciones, etc.</p>
+    </div>
+
+    <h3 style="font-family:'Syne',sans-serif; color:var(--white); margin: 2.5rem 0 1rem; font-size:1.2rem;">
+      Tipos de anomalías
+    </h3>
+
+    <div class="callout warn">
+      <div class="callout-label"><i class="fas fa-exclamation-triangle"></i> Anomalía de Inserción</div>
+      <p>Ocurre cuando no se puede registrar un nuevo juego porque todavía no existe una venta asociada. Ejemplo: Call of Duty Modern Warfare IV no puede almacenarse hasta que alguien lo compre.</p>
+    </div>
+    <div class="callout warn">
+      <div class="callout-label"><i class="fas fa-exclamation-triangle"></i> Anomalía de Actualización</div>
+      <p>Si el teléfono de Juan Pérez cambia, habría que modificarlo en todas las filas donde aparece. Si una fila no se actualiza, existirán datos inconsistentes.</p>
+    </div>
+    <div class="callout error">
+      <div class="callout-label"><i class="fas fa-times-circle"></i> Anomalía de Eliminación</div>
+      <p>Si se elimina la única venta de un juego, también podría perderse toda la información relacionada con ese juego.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════ CASO PRÁCTICO ════ -->
+<section id="caso">
+  <div class="reveal">
+    <div class="section-tag"><i class="fas fa-store"></i> Caso práctico</div>
+    <h2 class="section-title">El caso: <span style="color:var(--red-bright)">Expert Games</span></h2>
+    <p class="section-lead">
+      ExpertGames Cartagena es una tienda de videojuegos que almacena clientes, juegos, categorías y plataformas en una sola tabla. Esto genera redundancia, anomalías y dificultades para mantener la información actualizada.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>id venta</th><th>Cliente</th><th>Telefono</th>
+            <th>Juego</th><th>Categoría</th><th>Plataforma</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>Juan Pérez</td><td>3001234567</td><td>FIFA 26</td><td>Deportes</td><td style="color:var(--warn)">PS5,Xbox</td></tr>
+          <tr><td>2</td><td>Juan Pérez</td><td>3001234567</td><td>GTA VI</td><td>Acción</td><td style="color:var(--warn)">PS5,Xbox,PC</td></tr>
+          <tr><td>3</td><td>María Karros</td><td>3019876543</td><td>Minecraft</td><td>Sandbox</td><td style="color:var(--warn)">PC,Android,Xbox,PS5</td></tr>
+          <tr><td>4</td><td>Carlos Ruiz</td><td>3024567890</td><td>Valorant</td><td>Shooter</td><td style="color:var(--warn)">PC</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-2" style="margin-top:1.5rem">
+      <div class="callout warn">
+        <div class="callout-label"><i class="fas fa-exclamation-circle"></i> Problema 1FN detectado</div>
+        <p>La tabla viola la Primera Forma Normal (1FN) porque el campo "Plataforma" almacena múltiples valores dentro de una misma celda. Para cumplir la 1FN, cada plataforma debe almacenarse en un registro independiente.</p>
+      </div>
+      <div class="callout error">
+        <div class="callout-label"><i class="fas fa-times-circle"></i> Problema 2FN / 3FN detectado</div>
+        <p>Existen datos repetidos de clientes y videojuegos en varias filas. Además, la categoría depende del juego y no directamente de la venta, generando una dependencia transitiva.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════ NORMALIZACIÓN ════ -->
+<section id="normalizacion">
+  <div class="reveal">
+    <div class="section-tag"><i class="fas fa-sitemap"></i> Proceso</div>
+    <h2 class="section-title">Formas Normales</h2>
+    <p class="section-lead">
+      A continuación se muestra el proceso de normalización aplicado a la base de datos de ExpertGames Cartagena, transformando una tabla con redundancia en un modelo organizado en Tercera Forma Normal (3FN).
+    </p>
+
+    <div class="tabs-nav">
+      <button class="tab-btn active" onclick="showTab('fn1', this)">1FN</button>
+      <button class="tab-btn" onclick="showTab('fn2', this)">2FN</button>
+      <button class="tab-btn" onclick="showTab('fn3', this)">3FN</button>
+    </div>
+
+    <div id="fn1" class="tab-panel active">
+      <div class="fn-header">
+        <div class="fn-number">1°</div>
+        <div class="fn-info">
+          <div class="fn-title">Primera Forma Normal (1FN)</div>
+          <div class="fn-rule"><i class="fas fa-check-circle"></i> Todos los atributos deben contener valores atómicos y no pueden existir grupos repetitivos</div>
+          <p style="color:var(--text-2); font-size:.95rem">La Primera Forma Normal busca que cada campo almacene un único valor. En nuestro caso, el atributo plataformas almacenaba varios valores en una misma celda.</p>
+        </div>
+      </div>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Identificar atributos no atómicos</div><p>Se encontró que la columna plataformas contenía múltiples valores separados por comas.</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">Separar los valores repetidos</div><p>Cada plataforma se registró en una fila independiente para que cada campo contenga un único dato.</p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Verificar la atomicidad de los datos</div><p>Se comprobó que todas las columnas almacenaran únicamente un valor por registro.</p></div></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>id_venta</th><th>plataforma</th><th>cliente</th><th>juego</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>PS5</td><td>Juan Pérez</td><td>FIFA 26</td></tr>
+            <tr><td>1</td><td>Xbox</td><td>Juan Pérez</td><td>FIFA 26</td></tr>
+            <tr><td>2</td><td>PS5</td><td>Juan Pérez</td><td>GTA VI</td></tr>
+            <tr><td>2</td><td>Xbox</td><td>Juan Pérez</td><td>GTA VI</td></tr>
+            <tr><td>2</td><td>PC</td><td>Juan Pérez</td><td>GTA VI</td></tr>
+            <tr><td>3</td><td>PC</td><td>María Karros</td><td>Minecraft</td></tr>
+            <tr><td>3</td><td>Android</td><td>María Karros</td><td>Minecraft</td></tr>
+            <tr><td>3</td><td>Xbox</td><td>María Karros</td><td>Minecraft</td></tr>
+            <tr><td>3</td><td>PS5</td><td>María Karros</td><td>Minecraft</td></tr>
+            <tr><td>4</td><td>PC</td><td>Carlos Ruiz</td><td>Valorant</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info">
+        <div class="callout-label"><i class="fas fa-check"></i> Resultado 1FN</div>
+        <p>Se eliminaron los valores múltiples dentro de una misma celda. La tabla cumple la Primera Forma Normal, aunque aún existen datos repetidos de cliente y juego.</p>
+      </div>
+    </div>
+
+    <div id="fn2" class="tab-panel">
+      <div class="fn-header">
+        <div class="fn-number">2°</div>
+        <div class="fn-info">
+          <div class="fn-title">Segunda Forma Normal (2FN)</div>
+          <div class="fn-rule"><i class="fas fa-check-circle"></i> Todos los atributos deben depender completamente de la clave primaria</div>
+          <p style="color:var(--text-2); font-size:.95rem">La 2FN exige que ningún atributo dependa parcialmente de la clave. Se separan las entidades en tablas independientes.</p>
+        </div>
+      </div>
+      <div class="callout warn">
+        <div class="callout-label"><i class="fas fa-search"></i> Dependencias parciales en la tabla</div>
+        <p>
+          — nombre_cliente depende solo de id_cliente, no de id_venta.<br>
+          — telefono depende solo de id_cliente, no de id_venta.<br>
+          — nombre_juego depende solo de id_juego, no de id_venta.<br>
+          — categoria depende solo de id_juego, no de id_venta.
+        </p>
+      </div>
+      <div class="grid-2" style="margin-top:2rem; gap:1.5rem">
+        <div>
+          <div class="dict-table-title">CLIENTES</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>id_cliente (PK)</th><th>nombre</th><th>telefono</th></tr></thead>
+              <tbody>
+                <tr><td class="pk">C001</td><td>Juan Pérez</td><td>3001234567</td></tr>
+                <tr><td class="pk">C002</td><td>María Karros</td><td>3019876543</td></tr>
+                <tr><td class="pk">C003</td><td>Carlos Ruiz</td><td>3024567890</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div class="dict-table-title">JUEGOS</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>id_juego (PK)</th><th>nombre</th><th>categoria</th></tr></thead>
+              <tbody>
+                <tr><td class="pk">J001</td><td>FIFA 26</td><td>Deportes</td></tr>
+                <tr><td class="pk">J002</td><td>GTA VI</td><td>Acción</td></tr>
+                <tr><td class="pk">J003</td><td>Minecraft</td><td>Sandbox</td></tr>
+                <tr><td class="pk">J004</td><td>Valorant</td><td>Shooter</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div class="dict-table-title">VENTAS</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>id_venta (PK)</th><th>id_cliente (FK)</th><th>id_juego (FK)</th></tr></thead>
+              <tbody>
+                <tr><td class="pk">1</td><td class="fk">C001</td><td class="fk">J001</td></tr>
+                <tr><td class="pk">2</td><td class="fk">C001</td><td class="fk">J002</td></tr>
+                <tr><td class="pk">3</td><td class="fk">C002</td><td class="fk">J003</td></tr>
+                <tr><td class="pk">4</td><td class="fk">C003</td><td class="fk">J004</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div class="dict-table-title">VENTA_PLATAFORMAS</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>id_venta (FK)</th><th>plataforma</th></tr></thead>
+              <tbody>
+                <tr><td class="fk">1</td><td>PS5</td></tr>
+                <tr><td class="fk">1</td><td>Xbox</td></tr>
+                <tr><td class="fk">2</td><td>PS5</td></tr>
+                <tr><td class="fk">2</td><td>PC</td></tr>
+                <tr><td class="fk">3</td><td>PC</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="fn3" class="tab-panel">
+      <div class="fn-header">
+        <div class="fn-number">3°</div>
+        <div class="fn-info">
+          <div class="fn-title">Tercera Forma Normal (3FN)</div>
+          <div class="fn-rule"><i class="fas fa-check-circle"></i> No deben existir dependencias transitivas entre atributos no clave</div>
+          <p style="color:var(--text-2); font-size:.95rem">La 3FN elimina dependencias transitivas: atributos que dependen de otros atributos no clave. Se separa la categoría del juego en su propia tabla.</p>
+        </div>
+      </div>
+      <div class="callout warn">
+        <div class="callout-label"><i class="fas fa-search"></i> Dependencia transitiva detectada</div>
+        <p>
+          En la tabla JUEGOS:<br>
+          id_juego → id_categoria → nombre_categoria<br>
+          (nombre_categoria depende de id_categoria, no directamente del juego)
+        </p>
+      </div>
+      <div class="grid-2" style="margin-top:2rem; gap:1.5rem">
+        <div>
+          <div class="dict-table-title">CATEGORIAS (tabla nueva)</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>id_categoria (PK)</th><th>nombre</th></tr></thead>
+              <tbody>
+                <tr><td class="pk">CAT1</td><td>Deportes</td></tr>
+                <tr><td class="pk">CAT2</td><td>Acción</td></tr>
+                <tr><td class="pk">CAT3</td><td>Sandbox</td></tr>
+                <tr><td class="pk">CAT4</td><td>Shooter</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div class="dict-table-title">JUEGOS (actualizada)</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>id_juego (PK)</th><th>nombre</th><th>id_categoria (FK)</th></tr></thead>
+              <tbody>
+                <tr><td class="pk">J001</td><td>FIFA 26</td><td class="fk">CAT1</td></tr>
+                <tr><td class="pk">J002</td><td>GTA VI</td><td class="fk">CAT2</td></tr>
+                <tr><td class="pk">J003</td><td>Minecraft</td><td class="fk">CAT3</td></tr>
+                <tr><td class="pk">J004</td><td>Valorant</td><td class="fk">CAT4</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="sql-block" style="margin-top:2rem">
+        <div class="sql-header">
+          <div class="sql-label">PostgreSQL · Modelo Final 3FN</div>
+          <div class="sql-dots"><span></span><span></span><span></span></div>
+        </div>
+        <pre>
+<span class="cm">-- Modelo final ExpertGames en 3FN</span>
+
+<span class="kw">CREATE TABLE</span> <span class="tb">CATEGORIAS</span> (
+  id_categoria  <span class="ty">VARCHAR(10)</span>    <span class="cn">PRIMARY KEY</span>,
+  nombre        <span class="ty">VARCHAR(50)</span>    <span class="cn">NOT NULL</span>
+);
+
+<span class="kw">CREATE TABLE</span> <span class="tb">CLIENTES</span> (
+  id_cliente    <span class="ty">VARCHAR(10)</span>    <span class="cn">PRIMARY KEY</span>,
+  nombre        <span class="ty">VARCHAR(100)</span>   <span class="cn">NOT NULL</span>,
+  telefono      <span class="ty">VARCHAR(15)</span>    <span class="cn">NOT NULL</span>
+);
+
+<span class="kw">CREATE TABLE</span> <span class="tb">JUEGOS</span> (
+  id_juego      <span class="ty">VARCHAR(10)</span>    <span class="cn">PRIMARY KEY</span>,
+  nombre        <span class="ty">VARCHAR(100)</span>   <span class="cn">NOT NULL</span>,
+  id_categoria  <span class="ty">VARCHAR(10)</span>    <span class="cn">REFERENCES</span> <span class="tb">CATEGORIAS</span>(id_categoria)
+);
+
+<span class="kw">CREATE TABLE</span> <span class="tb">VENTAS</span> (
+  id_venta      <span class="ty">SERIAL</span>         <span class="cn">PRIMARY KEY</span>,
+  id_cliente    <span class="ty">VARCHAR(10)</span>    <span class="cn">REFERENCES</span> <span class="tb">CLIENTES</span>(id_cliente),
+  id_juego      <span class="ty">VARCHAR(10)</span>    <span class="cn">REFERENCES</span> <span class="tb">JUEGOS</span>(id_juego),
+  fecha         <span class="ty">DATE</span>           <span class="cn">DEFAULT</span> CURRENT_DATE
+);
+
+<span class="kw">CREATE TABLE</span> <span class="tb">VENTA_PLATAFORMAS</span> (
+  id_venta      <span class="ty">INT</span>            <span class="cn">REFERENCES</span> <span class="tb">VENTAS</span>(id_venta),
+  plataforma    <span class="ty">VARCHAR(30)</span>    <span class="cn">NOT NULL</span>,
+  <span class="cn">PRIMARY KEY</span>  (id_venta, plataforma)
+);
+        </pre>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ════ DICCIONARIO ════ -->
+<section id="diccionario">
+  <div class="reveal">
+    <div class="section-tag"><i class="fas fa-book"></i> Documentación</div>
+    <h2 class="section-title">Diccionario de Datos</h2>
+
+    <p class="section-lead">
+      El diccionario de datos es la guía técnica de referencia de la base de datos: documenta cada tabla, campo, tipo de dato y restricción, permitiendo que cualquier desarrollador entienda la estructura sin necesidad de revisar el código fuente.
+    </p>
+
+    <div class="callout info">
+      <div class="callout-label"><i class="fas fa-lightbulb"></i> Definición</div>
+      <p>Un diccionario de datos es un repositorio centralizado de información sobre los datos: sus nombres, definiciones, tipos, formatos y relaciones con otros elementos. Es el "manual de instrucciones" de la base de datos.</p>
+    </div>
+
+    <!-- TABLA CLIENTES -->
+    <div class="dict-section" style="margin-top:2.5rem">
+      <div class="dict-table-title"><i class="fas fa-table" style="margin-right:.4rem"></i> CLIENTES</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Campo</th><th>Tipo</th><th>Tamaño</th><th>Nulo</th><th>Clave</th><th>FK</th><th>CHECK / Default</th><th>Descripción</th></tr></thead>
+          <tbody>
+            <tr><td class="code">id_cliente</td><td class="code">VARCHAR</td><td>10</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-pk">PK</span></td><td>—</td><td>—</td><td>Código único del cliente</td></tr>
+            <tr><td class="code">nombre</td><td class="code">VARCHAR</td><td>100</td><td><span class="badge badge-no">NO</span></td><td>—</td><td>—</td><td>—</td><td>Nombre completo del cliente</td></tr>
+            <tr><td class="code">telefono</td><td class="code">VARCHAR</td><td>15</td><td><span class="badge badge-no">NO</span></td><td>—</td><td>—</td><td>—</td><td>Número de contacto</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TABLA CATEGORIAS -->
+    <div class="dict-section">
+      <div class="dict-table-title"><i class="fas fa-table" style="margin-right:.4rem"></i> CATEGORIAS</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Campo</th><th>Tipo</th><th>Tamaño</th><th>Nulo</th><th>Clave</th><th>FK</th><th>CHECK / Default</th><th>Descripción</th></tr></thead>
+          <tbody>
+            <tr><td class="code">id_categoria</td><td class="code">VARCHAR</td><td>10</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-pk">PK</span></td><td>—</td><td>—</td><td>Código único de categoría</td></tr>
+            <tr><td class="code">nombre</td><td class="code">VARCHAR</td><td>50</td><td><span class="badge badge-no">NO</span></td><td>—</td><td>—</td><td>—</td><td>Nombre de la categoría del juego</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TABLA JUEGOS -->
+    <div class="dict-section">
+      <div class="dict-table-title"><i class="fas fa-table" style="margin-right:.4rem"></i> JUEGOS</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Campo</th><th>Tipo</th><th>Tamaño</th><th>Nulo</th><th>Clave</th><th>FK</th><th>CHECK / Default</th><th>Descripción</th></tr></thead>
+          <tbody>
+            <tr><td class="code">id_juego</td><td class="code">VARCHAR</td><td>10</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-pk">PK</span></td><td>—</td><td>—</td><td>Código único del videojuego</td></tr>
+            <tr><td class="code">nombre</td><td class="code">VARCHAR</td><td>100</td><td><span class="badge badge-no">NO</span></td><td>—</td><td>—</td><td>—</td><td>Nombre del videojuego</td></tr>
+            <tr><td class="code">id_categoria</td><td class="code">VARCHAR</td><td>10</td><td><span class="badge badge-yes">SÍ</span></td><td>—</td><td><span class="badge badge-fk">FK → CATEGORIAS</span></td><td>—</td><td>Referencia a la categoría del juego</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TABLA VENTAS -->
+    <div class="dict-section">
+      <div class="dict-table-title"><i class="fas fa-table" style="margin-right:.4rem"></i> VENTAS</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Campo</th><th>Tipo</th><th>Tamaño</th><th>Nulo</th><th>Clave</th><th>FK</th><th>CHECK / Default</th><th>Descripción</th></tr></thead>
+          <tbody>
+            <tr><td class="code">id_venta</td><td class="code">SERIAL</td><td>—</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-pk">PK</span></td><td>—</td><td>Autoincremental</td><td>Identificador único de venta</td></tr>
+            <tr><td class="code">id_cliente</td><td class="code">VARCHAR</td><td>10</td><td><span class="badge badge-yes">SÍ</span></td><td>—</td><td><span class="badge badge-fk">FK → CLIENTES</span></td><td>—</td><td>Cliente que realizó la compra</td></tr>
+            <tr><td class="code">id_juego</td><td class="code">VARCHAR</td><td>10</td><td><span class="badge badge-yes">SÍ</span></td><td>—</td><td><span class="badge badge-fk">FK → JUEGOS</span></td><td>—</td><td>Juego adquirido en la venta</td></tr>
+            <tr><td class="code">fecha</td><td class="code">DATE</td><td>—</td><td><span class="badge badge-yes">SÍ</span></td><td>—</td><td>—</td><td>CURRENT_DATE</td><td>Fecha de la transacción</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TABLA VENTA_PLATAFORMAS -->
+    <div class="dict-section">
+      <div class="dict-table-title"><i class="fas fa-table" style="margin-right:.4rem"></i> VENTA_PLATAFORMAS</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Campo</th><th>Tipo</th><th>Tamaño</th><th>Nulo</th><th>Clave</th><th>FK</th><th>CHECK / Default</th><th>Descripción</th></tr></thead>
+          <tbody>
+            <tr><td class="code">id_venta</td><td class="code">INT</td><td>—</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-pk">PK</span></td><td><span class="badge badge-fk">FK → VENTAS</span></td><td>—</td><td>Parte de la clave compuesta</td></tr>
+            <tr><td class="code">plataforma</td><td class="code">VARCHAR</td><td>30</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-pk">PK</span></td><td>—</td><td>—</td><td>Plataforma en que se ofrece el juego</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ════ CONCLUSIONES ════ -->
+<section id="conclusiones">
+  <div class="reveal">
+    <div class="section-tag"><i class="fas fa-lightbulb"></i> Cierre</div>
+    <h2 class="section-title">Conclusiones del equipo</h2>
+
+    <div class="reflection-card">
+      <div class="reflection-text">
+        <p>A través del proceso de normalización aprendimos que organizar una base de datos no es solo una tarea técnica, sino una disciplina de diseño que impacta directamente la calidad de cualquier sistema de software. Entender las formas normales nos dio un lenguaje preciso para identificar y resolver problemas que antes veíamos como "bugs difíciles de rastrear".</p>
+        <br>
+        <p>Lo más difícil fue descomponer la tabla original sin perder la integridad de los datos. Decidir qué pertenece a cada entidad, definir claves foráneas correctamente y anticipar cómo las tablas se relacionarían en consultas reales nos obligó a pensar como arquitectos de información, no solo como programadores.</p>
+        <br>
+        <p>En un proyecto real de software, aplicaríamos estos principios desde el primer sprint de diseño. Un modelo bien normalizado evita horas de refactorización posterior y hace que el código backend sea más predecible, testeable y mantenible a largo plazo.</p>
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-top:2rem">
+      <div class="card">
+        <div class="card-icon"><i class="fas fa-star"></i></div>
+        <div class="card-title">Lección de Stiven</div>
+        <p>Normalizar bien desde el inicio ahorra semanas de trabajo en el futuro. El diseño de BD es la base de todo el sistema.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon"><i class="fas fa-star"></i></div>
+        <div class="card-title">Lección de Erick</div>
+        <p>Las dependencias transitivas son el error más silencioso: no se notan hasta que el sistema crece y los datos se corrompen.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon"><i class="fas fa-star"></i></div>
+        <div class="card-title">Lección de Michael</div>
+        <p>El diccionario de datos es tan importante como el modelo mismo: sin documentación, ningún esquema es sostenible en equipo.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════ REFERENCIAS ════ -->
+<section id="referencias">
+  <div class="reveal">
+    <div class="section-tag"><i class="fas fa-book-reader"></i> Bibliografía</div>
+    <h2 class="section-title">Referencias</h2>
+    <ul class="ref-list">
+      <li><i class="fas fa-book"></i> Codd, E. F. (1970). A relational model of data for large shared data banks. <em>Communications of the ACM</em>, 13(6), 377–387.</li>
+      <li><i class="fas fa-book"></i> Elmasri, R., & Navathe, S. B. (2016). <em>Fundamentals of Database Systems</em> (7.ª ed.). Pearson.</li>
+      <li><i class="fas fa-globe"></i> Date, C. J. (2004). <em>An Introduction to Database Systems</em> (8.ª ed.). Addison-Wesley. Consultado en junio de 2026.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <p>
+    <span class="sena-tag">Creado por: </span> · Erick Cantillo · Stiven Conrado · Michael Morales · <br>
+                                                       Tecnología en ADSO · Ficha 3230489 · 2026
+  </p>
+</footer>
+
+<script>
+  /* ── CURSOR ── */
+  const dot = document.getElementById('cursorDot');
+  const ring = document.getElementById('cursorRing');
+  document.addEventListener('mousemove', e => {
+    dot.style.left = e.clientX + 'px';
+    dot.style.top  = e.clientY + 'px';
+    ring.style.left = e.clientX + 'px';
+    ring.style.top  = e.clientY + 'px';
+  });
+
+  /* ── MOSAICO SPARKS ── */
+  (function() {
+    const container = document.getElementById('mosaicSparks');
+    const size = 48;
+    const cols = Math.ceil(window.innerWidth / size);
+    const rows = Math.ceil(window.innerHeight / size);
+    const count = Math.min(Math.floor(cols * rows * 0.04), 40);
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('div');
+      el.className = 'spark';
+      el.style.left = (Math.floor(Math.random() * cols) * size) + 'px';
+      el.style.top  = (Math.floor(Math.random() * rows) * size) + 'px';
+      el.style.setProperty('--d', (2 + Math.random() * 5).toFixed(1) + 's');
+      el.style.setProperty('--delay', (Math.random() * 6).toFixed(1) + 's');
+      container.appendChild(el);
+    }
+  })();
+
+  /* ── PARTÍCULAS FLOTANTES ── */
+  (function() {
+    for (let i = 0; i < 18; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.style.left = (Math.random() * 100) + 'vw';
+      p.style.setProperty('--dur', (8 + Math.random() * 12).toFixed(1) + 's');
+      p.style.setProperty('--delay', (Math.random() * 10).toFixed(1) + 's');
+      p.style.setProperty('--drift', ((Math.random()-0.5)*120).toFixed(0) + 'px');
+      document.body.appendChild(p);
+    }
+  })();
+
+  /* ── PROGRESS BAR ── */
+  window.addEventListener('scroll', () => {
+    const pct = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
+    document.getElementById('progress-bar').style.width = pct + '%';
+  });
+
+  /* ── NAV ACTIVE ── */
+  const sections = document.querySelectorAll('section[id], div[id="hero"]');
+  const navLinks = document.querySelectorAll('.nav-links a');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(a => a.classList.remove('active'));
+        const link = document.querySelector(`.nav-links a[href="#${entry.target.id}"]`);
+        if (link) link.classList.add('active');
+      }
+    });
+  }, { threshold: 0.35 });
+  sections.forEach(s => observer.observe(s));
+
+  /* ── REVEAL ── */
+  const revealObserver = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+  /* ── TABS ── */
+  function showTab(id, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  /* ── GLITCH RANDOM TRIGGER ── */
+  setInterval(() => {
+    document.querySelectorAll('.glitch').forEach(el => {
+      if (Math.random() > 0.7) {
+        el.style.animation = 'none';
+        requestAnimationFrame(() => { el.style.animation = ''; });
+      }
+    });
+  }, 3000);
+</script>
+
+</body>
+</html>
